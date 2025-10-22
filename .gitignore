@@ -1,0 +1,38 @@
+﻿# Gradle
+.gradle/
+**/build/
+**/out/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio
+.idea/
+*.iml
+/.settings/
+/.classpath
+/.project
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Keystores (do not commit)
+*.jks
+*.keystore
+key.properties
+
+# Local configs
+local.properties
+
+# Generated
+app/release/
+captures/
+outputs/
+
+# Others
+/.gradle/
+/gradle/
+
+
