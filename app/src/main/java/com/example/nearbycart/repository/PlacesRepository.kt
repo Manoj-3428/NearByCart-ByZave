@@ -64,6 +64,14 @@ class PlacesRepository(
                     location = locationStr
                 ))
                 userDao.keepOnlyRecentSearches()
+                // Keep cached stores only for the most recent 3 search queries
+                try {
+                    val recent = userDao.getRecentSearches(3).first()
+                    val recentQueries = recent.map { it.query }
+                    if (recentQueries.isNotEmpty()) {
+                        storeDao.deleteStoresNotInQueries(recentQueries)
+                    }
+                } catch (_: Exception) { }
                 
                 Result.success(stores)
             } else if (response.status == "ZERO_RESULTS") {
@@ -114,6 +122,19 @@ class PlacesRepository(
 
     fun getRecentSearches(): Flow<List<com.example.nearbycart.data.SearchHistory>> {
         return userDao.getRecentSearches(3)
+    }
+    
+    suspend fun getCachedStoresForRecent(limit: Int = 3): List<Store> {
+        val recent = try { userDao.getRecentSearches(limit).first() } catch (_: Exception) { emptyList() }
+        if (recent.isEmpty()) return emptyList()
+        val all = mutableListOf<Store>()
+        for (h in recent) {
+            try {
+                val list = storeDao.getStoresByQuery(h.query).first()
+                if (list.isNotEmpty()) all += list
+            } catch (_: Exception) { }
+        }
+        return all
     }
     
     suspend fun getCachedStoresForQuery(query: String): List<Store>? {

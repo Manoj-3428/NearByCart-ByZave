@@ -16,4 +16,6 @@ interface StoreDao {
     suspend fun deleteStoresByQuery(query: String)
     @Query("DELETE FROM stores WHERE timestamp < :timestamp")
     suspend fun deleteOldStores(timestamp: Long)
+    @Query("DELETE FROM stores WHERE searchQuery NOT IN (:queries)")
+    suspend fun deleteStoresNotInQueries(queries: List<String>)
 }

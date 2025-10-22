@@ -37,13 +37,19 @@ class SearchViewModel(
                 // Test API connection first
                 val apiWorking = placesRepository.testApiConnection(apiKey)
                 if (!apiWorking) {
-                    if (cachedStores == null || cachedStores.isEmpty()) {
-                        _uiState.value = _uiState.value.copy(
-                            isLoading = false,
-                            error = "API connection failed. Please check your internet connection and try again.",
-                            isOffline = true
-                        )
+                    // Offline: show cached for current query, or fallback to last 3 cached searches
+                    val fallback = if (cachedStores != null && cachedStores.isNotEmpty()) {
+                        cachedStores
+                    } else {
+                        placesRepository.getCachedStoresForRecent(3)
                     }
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        stores = fallback,
+                        searchQuery = if (fallback.isNotEmpty()) query else "",
+                        isOffline = true,
+                        error = if (fallback.isNotEmpty()) "Showing cached results" else "No network and no cached data"
+                    )
                     return@launch
                 }
                 
@@ -58,22 +64,19 @@ class SearchViewModel(
                         )
                     }
                     .onFailure { error ->
-                        // If online fails, show cached if available; otherwise show error
-                        if (cachedStores != null && cachedStores.isNotEmpty()) {
-                            _uiState.value = _uiState.value.copy(
-                                isLoading = false,
-                                stores = cachedStores,
-                                searchQuery = query,
-                                isOffline = true,
-                                error = "Showing cached results"
-                            )
+                        // If online fails, show cached for query or last 3 cached
+                        val fallback = if (cachedStores != null && cachedStores.isNotEmpty()) {
+                            cachedStores
                         } else {
-                            _uiState.value = _uiState.value.copy(
-                                isLoading = false,
-                                error = error.message ?: "Network error occurred",
-                                isOffline = true
-                            )
+                            placesRepository.getCachedStoresForRecent(3)
                         }
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            stores = fallback,
+                            searchQuery = if (fallback.isNotEmpty()) query else "",
+                            isOffline = true,
+                            error = if (fallback.isNotEmpty()) "Showing cached results" else (error.message ?: "Network error occurred")
+                        )
                     }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
